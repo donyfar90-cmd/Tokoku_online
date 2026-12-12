@@ -1,0 +1,26 @@
+name: Deploy Server Toko (Cloudflare Worker)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'worker.js'
+      - 'www_customer/**'
+      - 'www_admin/**'
+      - 'wrangler.toml'
+      - 'scripts/embed-html.py'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tanam halaman ke worker.js
+        run: python3 scripts/embed-html.py
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
