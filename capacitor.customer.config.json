@@ -1,0 +1,7 @@
+{
+  "appId": "com.tokoku.online.customer",
+  "appName": "Toko Online",
+  "webDir": "www_customer",
+  "bundledWebRuntime": false,
+  "server": { "androidScheme": "https" }
+}

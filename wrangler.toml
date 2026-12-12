@@ -1,0 +1,11 @@
+name = "toko-online"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# 1) Buat KV:  npx wrangler kv namespace create STORE   -> salin id ke bawah
+[[kv_namespaces]]
+binding = "STORE"
+id = "GANTI_DENGAN_ID_KV"
+
+# 2) Wajib: kata sandi admin ->  npx wrangler secret put ADMIN_TOKEN
+# Halaman admin: https://<worker>/admin   |   Web pelanggan: https://<worker>/
