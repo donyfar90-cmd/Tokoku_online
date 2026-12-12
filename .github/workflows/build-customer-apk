@@ -1,0 +1,87 @@
+name: Build Aplikasi Customer (APK)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'www_customer/**'
+      - 'capacitor.customer.config.json'
+      - 'package.json'
+      - 'scripts/generate-icons.py'
+      - '.github/workflows/build-customer-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-customer-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: |
+          npm install
+          python3 -m pip install pillow
+
+      - name: Isi alamat server toko ke aplikasi
+        env:
+          STORE_SERVER_URL: ${{ vars.STORE_SERVER_URL }}
+        run: |
+          # Atur di GitHub: Settings > Secrets and variables > Actions > Variables > STORE_SERVER_URL
+          # Contoh nilai: https://toko-online.akun-anda.workers.dev
+          if [ -z "$STORE_SERVER_URL" ]; then
+            echo "::warning::Variable STORE_SERVER_URL belum diisi. Alamat server harus diisi manual di Akun > Server toko."
+          else
+            sed -i "s#__SERVER_URL__#${STORE_SERVER_URL%/}#" www_customer/index.html
+          fi
+
+      - name: Prepare Android project
+        run: |
+          cp capacitor.customer.config.json capacitor.config.json
+          [ -d android ] || npx cap add android
+          npx cap sync android
+
+      - name: Apply launcher icon
+        run: |
+          python3 scripts/generate-icons.py
+          for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            density=${pair%%:*}; size=${pair##*:}
+            mkdir -p android/app/src/main/res/mipmap-${density}
+            cp assets/icons/toko-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher.png
+            cp assets/icons/toko-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher_round.png
+            cp assets/icons/toko-fg-${size}.png android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png
+          done
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF2'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/toko_icon_bg" />
+            <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF2
+          echo '<resources><color name="toko_icon_bg">#0D9488</color></resources>' > android/app/src/main/res/values/toko_icon_color.xml
+          sed -i 's#<string name="app_name">.*</string>#<string name="app_name">Toko Online</string>#; s#<string name="title_activity_main">.*</string>#<string name="title_activity_main">Toko Online</string>#' android/app/src/main/res/values/strings.xml
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk toko-online-customer.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Toko-Online-Customer-APK
+          path: toko-online-customer.apk
