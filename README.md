@@ -1,44 +1,28 @@
-# Toko Online (versi baru dari KasirKu Cafe)
+# Toko Online
 
-Arsitektur:
-
-| Bagian | Fungsi | Lokasi |
+| Bagian | Fungsi | Alamat |
 |---|---|---|
-| **Server toko** | Cloudflare Worker: API, penyimpanan (KV), menyajikan web admin dan web pelanggan | `worker.js` |
-| **Admin** (dulu Kasir/Owner) | Web admin di `https://<worker>/admin`: pesanan, verifikasi bayar, resi, produk, pengaturan | `www_admin/index.html` |
-| **Aplikasi Customer** | Web + APK Android (Capacitor), belanja, checkout, bayar e-wallet, lacak pesanan | `www_customer/index.html` |
+| **Server** | Cloudflare Worker + KV (`worker.js`, `wrangler.toml`) | `https://<worker>.workers.dev` |
+| **Admin** | Pesanan, bayar e-wallet, resi, kasir langsung, produk, **semua pengaturan toko** (`www_owner/`) | web: `/admin` • APK: *Toko-Admin-APK* |
+| **Aplikasi Customer** | Katalog, keranjang, checkout, bayar, lacak pesanan (`www_customer/`) | web: `/` • APK: *Toko-Customer-APK* |
 
-Tidak ada lagi meja, QR meja, QRIS, pajak kafe, maupun server tablet/LAN.
+## Semua pengaturan dari Admin (tab "Toko, Ongkir & E-Wallet")
+Nama toko, **logo**, slogan, emoji, alamat, WhatsApp, Instagram, tentang toko, **warna utama**, teks promo, minimal belanja, buka/tutup toko,
+gratis ongkir, e-wallet, layanan pengiriman, **menu bawah aplikasi** (sembunyikan/tampilkan, ganti nama & ikon, urutan, tambah *halaman info* atau *tautan*, maks. 5 tampil),
+dan **urutan kategori produk**. Aplikasi pelanggan (web maupun APK) otomatis mengikuti dalam beberapa detik, tanpa build ulang. Nama, logo, dan warna juga dipakai saat "Tambahkan ke layar utama".
 
-## Pasang server (sekali saja)
-1. `npm install`
-2. Buat penyimpanan: `npx wrangler kv namespace create STORE` → salin `id` ke `wrangler.toml`.
-3. Atur kata sandi admin (**wajib**, tanpa ini semua fitur admin ditolak):
-   `npx wrangler secret put ADMIN_TOKEN` (pakai kata sandi panjang).
-4. Deploy: `npm run deploy`
-5. Buka `https://<nama-worker>.<akun>.workers.dev/admin`, masuk dengan token, lalu:
-   - **Pengaturan Toko**: nama, WhatsApp, kurir & ongkir, aktifkan e-wallet (nomor + atas nama, QR opsional). Simpan.
-   - **Produk**: tambah produk, foto, stok, varian.
+## Pasang
+1. **KV**: `wrangler.toml` memakai binding `STORE` (kode juga mengenali nama lama `CAFE`).
+2. **Rahasia admin**: Cloudflare → Workers & Pages → `toko-online` → Settings → Variables and Secrets → tambah **Secret** `ADMIN_TOKEN`.
+3. **Deploy**: build otomatis dari GitHub menjalankan `npm run build` (menanam halaman ke `worker.js`) lalu `npx wrangler deploy`.
+4. Buka `https://<worker>/admin`, masukkan `ADMIN_TOKEN`, atur toko & produk.
+5. **APK** (opsional): GitHub → Settings → Secrets and variables → Actions → **Variables** → `STORE_SERVER_URL` = alamat worker, lalu jalankan workflow *Build Toko Online Customer APK* / *Admin APK*.
 
-Alternatif tanpa komputer: di GitHub tambahkan secrets `CLOUDFLARE_API_TOKEN` & `CLOUDFLARE_ACCOUNT_ID`, lalu jalankan workflow **Deploy Server Toko**.
+## Mengubah tampilan aplikasi
+Edit `www_customer/index.html` atau `www_owner/index.html`, lalu commit. `npm run build` menanamnya ke `worker.js` saat deploy.
 
-## Aplikasi Customer (APK)
-1. GitHub → Settings → Secrets and variables → Actions → **Variables** → buat `STORE_SERVER_URL` = alamat worker Anda.
-2. Actions → **Build Aplikasi Customer (APK)** → unduh artifact `Toko-Online-Customer-APK`.
-3. Pelanggan juga bisa langsung memakai web di `https://<worker>/` tanpa APK.
-
-Jika `STORE_SERVER_URL` kosong, isi alamat server manual di Akun › Server toko.
-
-## Alur pesanan
-1. Pelanggan pilih produk → Checkout (data penerima, kurir, e-wallet) → server menghitung harga, ongkir, dan kode unik.
-2. Pelanggan transfer ke nomor e-wallet toko sesuai nominal, unggah bukti (opsional), tekan **Saya Sudah Bayar**.
-3. Admin cek mutasi e-wallet → **Konfirmasi Lunas** → **Kirim + Input Resi** → **Selesai**. Pelanggan melihat status & resi otomatis.
-4. Pesanan belum dibayar otomatis batal setelah batas waktu (default 24 jam) dan stok dikembalikan.
-
-## Catatan penting
-- **Pembayaran e-wallet bersifat manual** (transfer ke nomor toko + verifikasi admin). Pembayaran otomatis (status lunas langsung) butuh payment gateway seperti Midtrans/Xendit/DOKU dengan akun merchant; bisa ditambahkan di endpoint `/api/order` dan webhook baru.
-- Harga, ongkir, dan stok **dihitung ulang di server**; harga dari aplikasi tidak dipercaya.
-- Ongkir memakai tarif flat per kurir yang Anda atur (belum cek tarif otomatis, mis. RajaOngkir).
-- Stok memakai KV yang tidak atomik: bila dua orang membeli stok terakhir di detik yang sama, selisih 1 unit mungkin terjadi.
-- Belum ada pembatasan laju (rate limit); untuk toko ramai aktifkan Cloudflare WAF/Rate Limiting.
-- Gambar bukti bayar dapat dibuka siapa pun yang tahu ID pesanan acak 96-bit (tidak bisa ditebak).
+## Catatan
+- Pembayaran e-wallet manual (transfer ke nomor toko + verifikasi admin).
+- Harga & ongkir dihitung server. Nomor e-wallet baru tampil ke pembeli setelah pesanan dibuat.
+- Halaman `/api/ping` menunjukkan status KV dan ADMIN_TOKEN untuk pengecekan masalah.
+- Aktifkan Cloudflare Rate Limiting untuk `/api/order*` bila toko ramai.

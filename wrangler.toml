@@ -2,10 +2,14 @@ name = "toko-online"
 main = "worker.js"
 compatibility_date = "2024-11-01"
 
-# 1) Buat KV:  npx wrangler kv namespace create STORE   -> salin id ke bawah
+# Halaman toko (/) dan admin (/admin) sudah tertanam di worker.js.
+# Setelah mengubah www_customer/index.html atau www_owner/index.html jalankan: npm run build
+
+# Penyimpanan KV (ID milik Anda dipertahankan). Nama binding = STORE.
 [[kv_namespaces]]
 binding = "STORE"
-id = "GANTI_DENGAN_ID_KV"
+id = "fea8efd3e15144c8bdb984e6c905306e"
 
-# 2) Wajib: kata sandi admin ->  npx wrangler secret put ADMIN_TOKEN
-# Halaman admin: https://<worker>/admin   |   Web pelanggan: https://<worker>/
+# WAJIB: kata sandi admin
+#   npx wrangler secret put ADMIN_TOKEN
+# atau Cloudflare > Workers & Pages > toko-online > Settings > Variables and Secrets > Add (tipe Secret) > ADMIN_TOKEN

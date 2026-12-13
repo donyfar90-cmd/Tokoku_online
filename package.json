@@ -2,10 +2,12 @@
   "name": "toko-online",
   "version": "3.0.0",
   "private": true,
-  "description": "Toko online: server Cloudflare Worker + admin web + aplikasi customer (Android)",
+  "description": "Toko Online: server (Cloudflare Worker), aplikasi Admin, dan aplikasi Customer dengan pembayaran e-wallet",
   "scripts": {
-    "embed": "python3 scripts/embed-html.py",
-    "deploy": "python3 scripts/embed-html.py && wrangler deploy"
+    "build": "node scripts/embed-html.mjs",
+    "embed": "node scripts/embed-html.mjs",
+    "deploy": "node scripts/embed-html.mjs && wrangler deploy",
+    "android:sync": "cap sync android"
   },
   "dependencies": {
     "@capacitor/core": "6.2.0",
